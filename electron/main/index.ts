@@ -13,7 +13,7 @@ import { registerContextMenu, unregisterContextMenu, isContextMenuRegistered, pa
 import { scanFolder, buildBatchItems, buildBatchItemsWithDiagnostics, executeBatchConversion, cancelBatchTask, type BatchConversionType, type BatchFileItem, type BatchOptions } from './batchConverter'
 import { loadHistory, saveHistory, clearHistory, deleteHistoryItem, loadSettings, saveSettings, loadUsageStats, recordConversion, type HistoryRecord, type AppSettings, type UsageStats } from './storage'
 import { convertVideo, getVideoInfo, addVideoWatermark, type VideoTargetFormat } from './videoConverter'
-import { activateLicense, deactivateLicense, getLicenseStatus, getUsageLimits, checkOcrUsage, incrementOcrUsage, getMyReferralCode, activateWithReferralCode, getReferralStats, type LicenseStatus, type UsageLimits } from './license'
+import { activateLicense, deactivateLicense, getLicenseStatus, getUsageLimits, checkOcrUsage, incrementOcrUsage, getMyReferralCode, activateWithReferralCode, getReferralStats, fulfillPaidOrder, type LicenseStatus, type UsageLimits, type MemberTier } from './license'
 import { createOrder, queryOrder, type PaymentTier, type PaymentOrderResult, type PaymentQueryResult } from './payment'
 import { checkRuntimeStatus, getEmbeddedPythonExe, installPythonRuntime, installPdf2docxOnly, verifyPdf2docx, ensurePyMuPDFReady, cancelInstall as cancelPythonInstall, type PythonRuntimeStatus } from './pythonRuntime'
 import { checkCajRuntime, checkCaj2pdfInstalled, installCajRuntime, getMutoolExe, cancelCajInstall, type CajRuntimeStatus, type CajProgressCallback } from './cajRuntime'
@@ -2160,6 +2160,11 @@ ipcMain.handle('payment-create-order', async (_event, { tier }: { tier: PaymentT
 
 ipcMain.handle('payment-query-order', async (_event, { tradeOrderId }: { tradeOrderId: string }) => {
   return queryOrder(tradeOrderId)
+})
+
+// 支付成功履约：生成对应套餐激活码并立即激活
+ipcMain.handle('payment-fulfill', async (_event, { tradeOrderId, tier, totalFee }: { tradeOrderId: string, tier: MemberTier, totalFee?: number }) => {
+  return fulfillPaidOrder(tradeOrderId, tier, totalFee)
 })
 
 // ============================================================

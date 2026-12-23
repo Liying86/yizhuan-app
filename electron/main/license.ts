@@ -380,6 +380,89 @@ export function deactivateLicense(): { success: boolean, message: string } {
 }
 
 // ============================================================
+// 付费订单履约（本地发码）
+// ============================================================
+
+export interface PaidOrder {
+  tradeOrderId: string
+  tier: MemberTier
+  code: string
+  totalFee?: number
+  paidAt: string
+  machineId: string
+}
+
+export interface FulfillResult {
+  success: boolean
+  message: string
+  code?: string
+  license?: License
+}
+
+function getOrdersPath(): string {
+  return join(app.getPath('userData'), 'orders.json')
+}
+
+function loadOrders(): PaidOrder[] {
+  try {
+    const path = getOrdersPath()
+    if (!fs.existsSync(path)) return []
+    const data = JSON.parse(fs.readFileSync(path, 'utf-8'))
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
+function saveOrders(orders: PaidOrder[]): void {
+  try {
+    fs.writeFileSync(getOrdersPath(), JSON.stringify(orders, null, 2), 'utf-8')
+  } catch {
+    // 忽略写入错误
+  }
+}
+
+/**
+ * 支付成功后本地履约：生成对应套餐的激活码并立即激活
+ * 同一订单号只发放一次，重复调用返回已发放的激活码（幂等）
+ */
+export function fulfillPaidOrder(tradeOrderId: string, tier: MemberTier, totalFee?: number): FulfillResult {
+  if (!tradeOrderId) {
+    return { success: false, message: '缺少订单号，无法发放激活码' }
+  }
+
+  const orders = loadOrders()
+  const existed = orders.find(o => o.tradeOrderId === tradeOrderId)
+  if (existed) {
+    const result = activateLicense(existed.code)
+    return {
+      success: true,
+      message: '该订单已发放过激活码',
+      code: existed.code,
+      license: result.license,
+    }
+  }
+
+  const code = generateActivationCode(tier)
+  const result = activateLicense(code)
+  if (!result.success) {
+    return { success: false, message: result.message }
+  }
+
+  orders.push({
+    tradeOrderId,
+    tier,
+    code,
+    totalFee,
+    paidAt: new Date().toISOString(),
+    machineId: getMachineId(),
+  })
+  saveOrders(orders)
+
+  return { success: true, message: result.message, code, license: result.license }
+}
+
+// ============================================================
 // 许可证状态查询
 // ============================================================
 

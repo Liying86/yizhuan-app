@@ -208,6 +208,7 @@ export interface ElectronAPI {
   // 虎皮椒支付
   paymentCreateOrder: (params: { tier: PaymentTier }) => Promise<PaymentOrderResult>
   paymentQueryOrder: (tradeOrderId: string) => Promise<PaymentQueryResult>
+  paymentFulfill: (params: { tradeOrderId: string, tier: PaymentTier, totalFee?: number }) => Promise<PaymentFulfillResult>
 
   // 进度监听
   onProgress: (callback: (data: { taskId: string, progress: number }) => void) => () => void
@@ -363,6 +364,12 @@ export interface PaymentQueryResult {
   status?: 'paid' | 'awaiting' | 'closed'
   totalFee?: number
   paidAt?: string
+}
+
+export interface PaymentFulfillResult {
+  success: boolean
+  message: string
+  code?: string
 }
 
 // ============================================================

@@ -235,6 +235,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('payment-create-order', params),
   paymentQueryOrder: (tradeOrderId: string) =>
     ipcRenderer.invoke('payment-query-order', { tradeOrderId }),
+  paymentFulfill: (params: { tradeOrderId: string, tier: string, totalFee?: number }) =>
+    ipcRenderer.invoke('payment-fulfill', params),
 
   // 进度监听
   onProgress: (callback: (data: { taskId: string, progress: number }) => void) => {

@@ -83,6 +83,7 @@ function handleClose() {
   activationCode.value = ''
   isActivating.value = false
   activationTriggered = false
+  issuedCode.value = ''
   closePayment()
 }
 
@@ -140,14 +141,49 @@ watch(paymentStatus, (newStatus) => {
   }
 })
 
-// 支付成功处理
+// 支付成功后发放的激活码
+const issuedCode = ref('')
+const isFulfilling = ref(false)
+
+// 支付成功处理：生成对应套餐激活码并激活会员
 async function handlePaymentSuccess() {
+  const tradeOrderId = orderInfo.value?.tradeOrderId
+  if (!tradeOrderId || !window.electronAPI?.paymentFulfill) {
+    toast.error('会员激活失败', { message: '未获取到订单信息，请联系客服' })
+    return
+  }
+
+  isFulfilling.value = true
   try {
-    // 刷新会员信息
+    const result = await window.electronAPI.paymentFulfill({
+      tradeOrderId,
+      tier: currentTier.value,
+      totalFee: orderInfo.value?.totalFee,
+    })
+
+    if (!result.success) {
+      toast.error('会员激活失败', { message: result.message })
+      return
+    }
+
+    issuedCode.value = result.code || ''
     await loadLicenseInfo()
-    toast.success('支付成功', { message: '会员已自动激活' })
+    toast.success('支付成功', { message: '会员已自动激活，激活码已生成' })
   } catch {
     toast.error('会员激活失败', { message: '请联系客服处理' })
+  } finally {
+    isFulfilling.value = false
+  }
+}
+
+// 复制激活码
+async function copyIssuedCode() {
+  if (!issuedCode.value) return
+  try {
+    await navigator.clipboard.writeText(issuedCode.value)
+    toast.success('已复制激活码')
+  } catch {
+    toast.error('复制失败', { message: '请手动选中激活码复制' })
   }
 }
 
@@ -158,6 +194,7 @@ watch(paymentVisible, (visible) => {
     showActivationMode.value = false
     activationCode.value = ''
     activationTriggered = false
+    issuedCode.value = ''
   }
 })
 
@@ -258,6 +295,16 @@ onUnmounted(() => {
               }"
             ></span>
             <span class="status-text">{{ statusText }}</span>
+          </div>
+
+          <!-- 支付成功后展示激活码 -->
+          <div v-if="paymentStatus === 'paid' && issuedCode" class="issued-code">
+            <p class="issued-label">你的激活码（{{ currentTierInfo.name }}）</p>
+            <div class="issued-row">
+              <code class="issued-value">{{ issuedCode }}</code>
+              <button class="issued-copy" @click="copyIssuedCode">复制</button>
+            </div>
+            <p class="issued-tip">会员已自动激活。请保存此激活码，重装系统或更换电脑后可再次激活。</p>
           </div>
 
           <!-- 倒计时 -->
@@ -599,6 +646,60 @@ onUnmounted(() => {
   font-weight: 600;
   color: #f59e0b;
   font-family: 'Courier New', monospace;
+}
+
+/* 支付成功后的激活码 */
+.issued-code {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.08);
+  text-align: left;
+}
+
+.issued-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+}
+
+.issued-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.issued-value {
+  flex: 1;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: #059669;
+  word-break: break-all;
+  user-select: all;
+}
+
+.issued-copy {
+  flex: none;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: #fff;
+  background: #10b981;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.issued-copy:hover {
+  background: #059669;
+}
+
+.issued-tip {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted, #94a3b8);
 }
 
 /* 底部 */

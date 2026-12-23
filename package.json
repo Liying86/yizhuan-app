@@ -1,7 +1,7 @@
 {
   "name": "yizhuan-app",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "易转 - 简单高效的办公格式转换工具",
   "author": "YiZhuan",
   "type": "module",
