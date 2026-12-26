@@ -13,7 +13,7 @@ import { registerContextMenu, unregisterContextMenu, isContextMenuRegistered, pa
 import { scanFolder, buildBatchItems, buildBatchItemsWithDiagnostics, executeBatchConversion, cancelBatchTask, type BatchConversionType, type BatchFileItem, type BatchOptions } from './batchConverter'
 import { loadHistory, saveHistory, clearHistory, deleteHistoryItem, loadSettings, saveSettings, loadUsageStats, recordConversion, type HistoryRecord, type AppSettings, type UsageStats } from './storage'
 import { convertVideo, getVideoInfo, addVideoWatermark, type VideoTargetFormat } from './videoConverter'
-import { activateLicense, deactivateLicense, getLicenseStatus, getUsageLimits, checkOcrUsage, incrementOcrUsage, getMyReferralCode, activateWithReferralCode, getReferralStats, fulfillPaidOrder, type LicenseStatus, type UsageLimits, type MemberTier } from './license'
+import { activateLicense, deactivateLicense, getLicenseStatus, getUsageLimits, checkOcrUsage, incrementOcrUsage, getMyReferralCode, activateWithReferralCode, getReferralStats, fulfillPaidOrder, ensureTrialLicense, type LicenseStatus, type UsageLimits, type MemberTier } from './license'
 import { createOrder, queryOrder, type PaymentTier, type PaymentOrderResult, type PaymentQueryResult } from './payment'
 import { checkRuntimeStatus, getEmbeddedPythonExe, installPythonRuntime, installPdf2docxOnly, verifyPdf2docx, ensurePyMuPDFReady, cancelInstall as cancelPythonInstall, type PythonRuntimeStatus } from './pythonRuntime'
 import { checkCajRuntime, checkCaj2pdfInstalled, installCajRuntime, getMutoolExe, cancelCajInstall, type CajRuntimeStatus, type CajProgressCallback } from './cajRuntime'
@@ -529,6 +529,9 @@ app.on('second-instance', (_event, commandLine) => {
 
 // 优化启动：ready 后立即创建窗口和托盘
 app.whenReady().then(async () => {
+  // 新用户首次启动自动发放 30 天会员试用
+  ensureTrialLicense()
+
   createWindow()
   createTray()
   // 注册全局快捷键（默认启用）

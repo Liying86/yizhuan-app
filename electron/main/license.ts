@@ -22,7 +22,7 @@ const SEGMENT_LENGTH = 4
 const CRC8_POLY = 0x07
 
 // 会员类型
-export type MemberTier = 'free' | 'monthly' | 'quarterly' | 'pro' | 'lifetime' | 'referral'
+export type MemberTier = 'free' | 'monthly' | 'quarterly' | 'pro' | 'lifetime' | 'referral' | 'trial'
 
 export interface License {
   code: string
@@ -257,6 +257,50 @@ function deleteLicense(): void {
     }
   } catch {
     // 忽略删除错误
+  }
+}
+
+// ============================================================
+// 新用户免费试用（30 天会员权益）
+// ============================================================
+
+const TRIAL_DAYS = 30
+
+function getTrialMarkerPath(): string {
+  return join(app.getPath('userData'), 'trial-used.json')
+}
+
+/**
+ * 新用户首次启动时自动发放 30 天会员试用
+ * 同一台机器只发放一次（通过 trial-used.json 标记）
+ */
+export function ensureTrialLicense(): void {
+  if (loadLicense()) return
+  if (fs.existsSync(getTrialMarkerPath())) return
+
+  const now = new Date()
+  const expiry = new Date(now)
+  expiry.setDate(expiry.getDate() + TRIAL_DAYS)
+
+  const machineId = getMachineId()
+  const license: License = {
+    code: `TRIAL-${machineId.substring(0, 8).toUpperCase()}`,
+    tier: 'trial',
+    activatedAt: now.toISOString(),
+    expiresAt: expiry.toISOString(),
+    machineId,
+  }
+
+  saveLicense(license)
+
+  try {
+    fs.writeFileSync(
+      getTrialMarkerPath(),
+      JSON.stringify({ machineId, startedAt: now.toISOString(), expiresAt: expiry.toISOString() }, null, 2),
+      'utf-8'
+    )
+  } catch {
+    // 忽略写入错误
   }
 }
 
@@ -574,6 +618,11 @@ const REFERRAL_LIMITS: UsageLimits = {
   ...PRO_LIMITS,
 }
 
+// 新用户试用：同 Pro 权限（30 天）
+const TRIAL_LIMITS: UsageLimits = {
+  ...PRO_LIMITS,
+}
+
 /**
  * 获取当前用户的使用限制
  */
@@ -581,6 +630,8 @@ export function getUsageLimits(): UsageLimits {
   const status = getLicenseStatus()
   
   switch (status.tier) {
+    case 'trial':
+      return TRIAL_LIMITS
     case 'referral':
       return REFERRAL_LIMITS
     case 'monthly':

@@ -49,6 +49,7 @@ function formatDate(dateStr: string | null): string {
 // 会员等级标签
 const tierLabel = computed(() => {
   switch (licenseStatus.value.tier) {
+    case 'trial': return '试用会员'
     case 'referral': return '邀请会员'
     case 'monthly': return '月度会员'
     case 'quarterly': return '季度会员'
@@ -60,6 +61,7 @@ const tierLabel = computed(() => {
 
 const tierColor = computed(() => {
   switch (licenseStatus.value.tier) {
+    case 'trial': return '#f59e0b'
     case 'referral': return '#8b5cf6'
     case 'monthly': return '#06b6d4'
     case 'quarterly': return '#10b981'

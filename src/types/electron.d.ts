@@ -375,7 +375,7 @@ export interface PaymentFulfillResult {
 // ============================================================
 // 会员系统类型
 // ============================================================
-export type MemberTier = 'free' | 'monthly' | 'quarterly' | 'pro' | 'lifetime' | 'referral'
+export type MemberTier = 'free' | 'monthly' | 'quarterly' | 'pro' | 'lifetime' | 'referral' | 'trial'
 
 export interface LicenseStatus {
   tier: MemberTier
