@@ -261,17 +261,17 @@ function deleteLicense(): void {
 }
 
 // ============================================================
-// 新用户免费试用（30 天会员权益）
+// 新用户免费试用（60 天会员权益）
 // ============================================================
 
-const TRIAL_DAYS = 30
+const TRIAL_DAYS = 60
 
 function getTrialMarkerPath(): string {
   return join(app.getPath('userData'), 'trial-used.json')
 }
 
 /**
- * 新用户首次启动时自动发放 30 天会员试用
+ * 新用户首次启动时自动发放 60 天会员试用
  * 同一台机器只发放一次（通过 trial-used.json 标记）
  */
 export function ensureTrialLicense(): void {
